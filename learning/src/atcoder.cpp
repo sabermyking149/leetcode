@@ -5778,3 +5778,99 @@ void AWC_201_E()
     }
     cout << ans << "\n";
 }
+
+
+void AWC_203_D()
+{
+    int i;
+    int n;
+
+    cin >> n;
+
+    vector<int> a(n);
+    for (i = 0; i < n; i++) {
+        cin >> a[i];
+    }
+
+    // 从中选取3个数a, b, c, 三个数的gcd(a, b, c) = g, 且三数之和除以g要为偶数
+    // 考虑到a, b, c把所有2的公共幂次除掉后, 剩下的数一定要构成 奇 奇 偶的形式
+    // 反过来考虑每个数
+    // 例如 4 8 8 -> 1 2 2 不满足 每个数拥有的2的次幂分别为 2 3 3
+    // 4 4 8 -> 1 1 2 满足 每个数拥有的2的次幂分别为 2 2 3
+    // 2 6 8 -> 1 3 4 满足 每个数拥有的2的次幂分别为 1 1 3
+    // 要组成满足条件的3元组, 则要满足3个数的2的次幂为 k, k, k + x
+
+    int cur;
+    vector<long long> cnt(32, 0);
+    for (i = 0; i < n; i++) {
+        auto t = a[i];
+        cur = 0;
+        while (t % 2 == 0) {
+            t >>= 1;
+            cur++;
+        }
+        cnt[cur]++;
+    }
+
+    vector<long long> suffix(32);
+    suffix[31] = cnt[31];
+    for (i = 30; i >= 0; i--) {
+        suffix[i] = suffix[i + 1] + cnt[i];
+    }
+    long long ans = 0;
+    for (i = 0; i < 31; i++) {
+        ans += cnt[i] * (cnt[i] - 1) / 2 * suffix[i + 1];
+    }
+    cout << ans << "\n";
+}
+
+
+void ABC_486_E()
+{
+    int i, j, k;
+    int n, m;
+
+    cin >> n >> m;
+
+    struct Edge {
+        int u, v;
+        long long w;
+    };
+
+    vector<Edge> edges;
+    int u, v;
+    long long w;
+    for (i = 0; i < m; i++) {
+        cin >> u >> v >> w;
+        edges.push_back({u, v, w});
+        edges.push_back({v, u, w});
+    }
+    sort(edges.begin(), edges.end(), [](auto& a, auto& b){ 
+        return a.w < b.w;
+    });
+
+    // dp[i] - 以i结尾的最大增长路径和
+    vector<long long> dp(n + 1, 0);
+    i = 0;
+    while (i < m * 2) {
+        j = i;
+        while (j < m * 2 && edges[i].w == edges[j].w) {
+            j++;
+        }
+        vector<pair<int, long long>> g;
+        for (k = i; k < j; k++) {
+            auto [u, v, w] = edges[k];
+            g.push_back({v, dp[u] + w});
+        }
+
+        for (auto [v, w] : g) {
+            dp[v] = max(dp[v], w);
+        }
+        i = j;
+    }
+    long long ans = 0;
+    for (i = 1; i <= n; i++) {
+        ans = max(ans, dp[i]);
+    }
+    cout << ans << "\n";
+}

@@ -141,3 +141,41 @@ void Round_160_E()
     dfs(dfs, 1, len);
     cout << (dp[1][len] == inf ? 0 : dp[1][len]) << "\n";
 }
+
+
+void NOIP_2006_A()
+{
+    int i, k;
+    int n;
+
+    cin >> n;
+    vector<long long> a(n);
+
+    for (i = 0; i < n; i++) {
+        cin >> a[i];
+    }
+
+    vector<long long> b = a;
+    b.insert(b.end(), a.begin(), a.end());
+    b.emplace_back(b[0]);
+
+    int m = b.size();
+    vector<vector<long long>> dp(m, vector<long long>(m, 0));
+
+    int len, l, r;
+    for (len = 2; len <= n; len++) {
+        for (l = 0; l + len - 1 < m; l++) {
+            r = l + len - 1;
+            dp[l][r] = 0;
+            for (k = l; k < r; k++) {
+                dp[l][r] = max(dp[l][r], dp[l][k] + dp[k + 1][r] + b[l] * b[k + 1] * b[r + 1]);
+            }
+        }
+    }
+
+    long long ans = 0;
+    for (i = 0; i < n; i++) {
+        ans = max(ans, dp[i][i + n - 1]);
+    }
+    cout << ans << "\n";
+}

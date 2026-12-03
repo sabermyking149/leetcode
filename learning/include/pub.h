@@ -234,8 +234,9 @@ private:
 public:
     SegmentTree(const vector<long long>& nums) {
         n = nums.size();
-        int height = (int)ceil(log2(n));  // 树的高度
-        int max_size = 2 * (int)pow(2, height) - 1;  // 线段树最大节点数
+        // int height = (int)ceil(log2(n));  // 树的高度
+        // int max_size = 2 * (int)pow(2, height) - 1;  // 线段树最大节点数
+        int max_size = n * 4;
         tree.resize(max_size);
         lazy.resize(max_size);
         build(nums, 0, 0, n - 1);

@@ -35647,3 +35647,255 @@ long long maxDifference(vector<int>& nums)
     // Alice - Bob
     return dp[0][0] * 2 - suffix[0];
 }
+
+
+// LC4122
+vector<long long> earliestActivationTimes(int n, vector<vector<int>>& edges, vector<int>& requiredSignals) 
+{
+    int i;
+    long long inf = 1e15;
+    vector<vector<pair<int, long long>>> e(n);
+    vector<long long> ans(n, inf);
+    for (auto& edge : edges) {
+        e[edge[0]].push_back({edge[1], edge[2]});
+    }
+
+    vector<priority_queue<long long>> t(n);
+    vector<bool> active(n, false);
+    priority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<>> pq;
+
+    pq.push({0, 0});
+    ans[0] = 0;
+    active[0] = true;
+    while (!pq.empty()) {
+        auto [delay, cur] = pq.top();
+        pq.pop();
+        if (active[cur] && delay > ans[cur]) { // 关键剪枝, 把即使"更晚到达时间"进入队列的数据排除
+            continue;
+        }
+        for (auto [next, d] : e[cur]) {
+            t[next].push(delay + d);
+            if (t[next].size() > requiredSignals[next]) {
+                t[next].pop();
+            }
+            if (requiredSignals[next] == t[next].size()) {
+                active[next] = true;
+                if (t[next].top() < ans[next]) {
+                    ans[next] = t[next].top();
+                    pq.push({t[next].top(), next});
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < n; i++) {
+        if (ans[i] == inf) {
+            ans[i] = -1;
+        }
+    }
+    return ans;
+}
+
+
+// LC4127
+long long maxRevenue(vector<int>& positions, vector<int>& revenue, int gap, int boost)
+{
+    int i;
+    int n = positions.size();
+
+    // 不设置数字广告牌
+    vector<vector<long long>> dp(n, vector<long long>(2, 0));
+    dp[0][0] = 0;
+    dp[0][1] = revenue[0];
+    for (i = 1; i < n; i++) {
+        if (positions[i] - positions[i - 1] >= gap) {
+            dp[i][1] = max(dp[i - 1][0], dp[i - 1][1]) + revenue[i];
+            dp[i][0] = max(dp[i - 1][0], dp[i - 1][1]);
+        } else {
+            int left, right, mid;
+            left = 0;
+            right = i;
+            while (left <= right) {
+                mid = (right - left) / 2 + left;
+                if (positions[mid] <= positions[i] - gap) {
+                    left = mid + 1;
+                } else {
+                    right = mid - 1;
+                }
+            }
+            if (right < 0) {
+                dp[i][1] = revenue[i];
+            } else {
+                dp[i][1] = max(dp[right][0], dp[right][1]) + revenue[i];
+            }
+            dp[i][0] = max(dp[i - 1][0], dp[i - 1][1]);
+        }
+    }
+    long long ans = max(dp[n - 1][0], dp[n - 1][1]);
+
+    // 后缀dp最大值
+    vector<vector<long long>> dp_r(n, vector<long long>(2, 0));
+    dp_r[n - 1][0] = 0;
+    dp_r[n - 1][1] = revenue[n - 1];
+    for (i = n - 2; i >= 0; i--) {
+        if (positions[i + 1] - positions[i] >= gap) {
+            dp_r[i][1] = max(dp_r[i + 1][0], dp_r[i + 1][1]) + revenue[i];
+            dp_r[i][0] = max(dp_r[i + 1][0], dp_r[i + 1][1]);
+        } else {
+            int left, right, mid;
+            left = i;
+            right = n - 1;
+            while (left <= right) {
+                mid = (right - left) / 2 + left;
+                if (positions[mid] < positions[i] + gap) {
+                    left = mid + 1;
+                } else {
+                    right = mid - 1;
+                }
+            }
+            if (left == n) {
+                dp_r[i][1] = revenue[i];
+            } else {
+                dp_r[i][1] = max(dp_r[left][0], dp_r[left][1]) + revenue[i];
+            }
+            dp_r[i][0] = max(dp_r[i + 1][0], dp_r[i + 1][1]);
+        }
+    }
+
+    // 设置
+    long long ret;
+    for (i = 0; i < n; i++) {
+        ret = revenue[i] * 1ll * boost;
+        int left, right, mid;
+        left = 0;
+        right = i;
+        while (left <= right) {
+            mid = (right - left) / 2 + left;
+            if (positions[mid] <= positions[i] - gap * 2) {
+                left = mid + 1;
+            } else {
+                right = mid - 1;
+            }
+        }
+        auto r1 = right;
+
+        if (r1 >= 0) {
+            ret += max(dp[r1][0], dp[r1][1]);
+        }
+
+        left = i;
+        right = n - 1;
+        while (left <= right) {
+            mid = (right - left) / 2 + left;
+            if (positions[mid] < positions[i] + gap * 2) {
+                left = mid + 1;
+            } else {
+                right = mid - 1;
+            }
+        }
+        auto r2 = left;
+
+        if (r2 < n) {
+            ret += max(dp_r[r2][0], dp_r[r2][1]);
+        }
+        ans = max(ans, ret);
+    }
+
+    return ans;
+}
+
+
+// LC4060
+long long countEvenlyGoodIntegers(long long l, long long r)
+{
+    auto calc = [&](long long val) -> long long {
+        string s = to_string(val);
+        int len = s.size();
+        long long dp[len][16][2][2];
+
+        memset(dp, -1, sizeof(dp));
+        // 位置 - 已有偶数数位个数 - 是否紧贴 - 是否前导0
+        auto f = [&](auto&& self, int pos, int cnt, int state1, int state2) -> long long {
+            if (pos == len) {
+                if (state2) {
+                    return 0;
+                }
+                if (cnt % 2 == 0) {
+                    return 1;
+                } else {
+                    return 0;
+                }
+            }
+
+            if (dp[pos][cnt][state1][state2] != -1) {
+                return dp[pos][cnt][state1][state2];
+            }
+
+            int d;
+            int end;
+            if (state1) {
+                end = s[pos] - '0';
+            } else {
+                end = 9;
+            }
+            long long ret = 0;
+            int offset;
+            for (d = 0; d <= end; d++) {
+                if (d == 0 && state2) { // 前导0, 不计数
+                    ret += self(self, pos + 1, cnt, 0, 1);
+                    continue;
+                }
+                offset = (d % 2 == 0) ? 1 : 0;
+                if (state1) {
+                    if (d != s[pos] - '0') {
+                        ret += self(self, pos + 1, cnt + offset, 0, 0);
+                    } else {
+                        ret += self(self, pos + 1, cnt + offset, 1, 0);
+                    }
+                } else {
+                    ret += self(self, pos + 1, cnt + offset, 0, 0);
+                }
+            }
+
+            dp[pos][cnt][state1][state2] = ret;
+            return ret;
+        };
+
+        return f(f, 0, 0, 1, 1);
+    };
+
+    long long ans = calc(r) - calc(l - 1);
+    return ans;
+}
+
+
+// LC4069
+int maxProfit(vector<int>& prices, int cooldown, vector<int>& costs)
+{
+    int i, j;
+    int n = prices.size();
+    int inf = -1e9;
+    // dp[i][j][k] 第i天, 不持有/持有股票, 不持有股票时有k天冻结期的最大收益
+    vector<vector<vector<int>>> dp(n, vector<vector<int>>(2, 
+        vector<int>(cooldown + 1, inf)));
+
+    dp[0][0][0] = 0;
+    dp[0][1][0] = -prices[0];
+    int ans = 0;
+    for (i = 1; i < n; i++) {
+        dp[i][0][0] = dp[i - 1][0][0];
+        for (j = 0; j < cooldown; j++) {
+            dp[i][0][j] = max(dp[i - 1][0][j + 1], dp[i][0][j]);
+        }
+        for (j = i - 1; j >= 0; j--) {
+            dp[i][0][cooldown] = max(dp[i][0][cooldown], prices[i] + dp[j][1][0] - costs[i - j]);
+            dp[i][1][0] = max(dp[i][1][0], dp[j][0][0] - prices[i]);
+        }
+    }
+    for (i = 0; i < n; i++) {
+        for (j = 0; j <= cooldown; j++) {
+            ans = max(ans, dp[i][0][j]);
+        }
+    }
+    return ans;
+}
