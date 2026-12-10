@@ -658,6 +658,35 @@ struct Fenwick {
         return res;
     }
 };
+struct BIT {
+    int n;
+    vector<long long> tree;
+    BIT(int n) : n(n), tree(n + 1, 0) {}
+    void add(int i, long long delta) {
+        for (; i <= n; i += i & -i) tree[i] += delta;
+    }
+    long long sum(int i) {
+        long long s = 0;
+        for (; i > 0; i -= i & -i) s += tree[i];
+        return s;
+    }
+    long long rangeSum(int l, int r) {
+        return sum(r) - sum(l - 1);
+    }
+    long long kth(int k) const {
+        int idx = 0;
+        int bitMask = 1;
+        while (bitMask << 1 <= n) bitMask <<= 1;
+        for (; bitMask; bitMask >>= 1) {
+            int nxt = idx + bitMask;
+            if (nxt <= n && tree[nxt] < k) {
+                idx = nxt;
+                k -= tree[nxt];
+            }
+        }
+        return idx + 1;
+    }
+};
 
 
 // cin, cout 不支持的__int128类型数据读取

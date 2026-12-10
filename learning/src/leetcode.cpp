@@ -35899,3 +35899,118 @@ int maxProfit(vector<int>& prices, int cooldown, vector<int>& costs)
     }
     return ans;
 }
+
+
+// LC3991
+int sortArray(vector<int>& nums, vector<int>& pre)
+{
+    int i, j, k;
+    int n = nums.size();
+    queue<vector<int>> q;
+
+    auto check = [](vector<int>& t) -> bool {
+        int i;
+        int n = t.size();
+        for (i = 1; i < n; i++) {
+            if (t[i] != t[i - 1] + 1) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    int step = 0;
+    unordered_map<string, int> cnt;
+    string s;
+    for (auto val : nums) {
+        s += val + '0';
+    }
+    q.push(nums);
+    cnt[s] = 0;
+    while (!q.empty()) {
+        int size = q.size();
+        for (i = 0; i < size; i++) {
+            auto t = q.front();
+            q.pop();
+            if (check(t)) {
+                return step;
+            }
+            for (auto p : pre) {
+                auto v = t;
+                j = 0;
+                k = p - 1;
+                while (j < k) {
+                    swap(v[j], v[k]);
+                    j++;
+                    k--;
+                }
+                string s;
+                for (auto val : v) {
+                    s += val + '0';
+                }
+                if (cnt.find(s) != cnt.end()) {
+                    continue;
+                }
+                cnt[s] = step + 1;
+                q.push(v);
+            }
+        }
+        step++;
+    }
+
+    return -1;
+}
+
+
+// LC4137
+int sortArray(vector<int>& nums, vector<int>& pre, vector<int>& cost)
+{
+    int i, j, k;
+    int n = nums.size();
+    priority_queue<pair<int, string>, vector<pair<int, string>>, greater<>> pq;
+
+    unordered_map<string, int> cnt;
+    string s;
+    for (auto val : nums) {
+        s += val + '0';
+    }
+    pq.push({0, s});
+    cnt[s] = 0;
+    while (!pq.empty()) {
+        auto [d, t] = pq.top();
+        pq.pop();
+        if (cnt.find(t) != cnt.end() && cnt[t] < d) {
+            continue;
+        }
+        int idx = 0;
+        for (auto p : pre) {
+            auto s = t;
+            j = 0;
+            k = p - 1;
+            while (j < k) {
+                swap(s[j], s[k]);
+                j++;
+                k--;
+            }
+
+            if (cnt.find(s) != cnt.end()) {
+                if (d + cost[idx] < cnt[s]) {
+                    cnt[s] = d + cost[idx];
+                    pq.push({d + cost[idx], s});
+                }
+            } else {
+                cnt[s] = d + cost[idx];
+                pq.push({d + cost[idx], s});
+            }
+            idx++;
+        }
+    }
+    s.clear();
+    for (i = 0; i < n; i++) {
+        s += i + '0';
+    }
+    if (cnt.find(s) == cnt.end()) {
+        return -1;
+    }
+    return cnt[s];
+}

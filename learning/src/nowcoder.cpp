@@ -179,3 +179,108 @@ void NOIP_2006_A()
     }
     cout << ans << "\n";
 }
+
+
+void CACC_3_3()
+{
+    int i, j, k;
+    int n;
+    int maxVal, idx;
+    const int mod = 998244353;
+
+    cin >> n;
+
+    vector<int> a(n);
+    vector<vector<int>> b(n);
+
+    maxVal = 0;
+    idx = -1;
+    for (i = 0; i < n; i++) {
+        cin >> a[i];
+        if (maxVal < a[i]) {
+            maxVal = a[i];
+            idx = i;
+        }
+        auto t = a[i];
+        while (t) {
+            b[i].emplace_back(t);
+            t >>= 1;
+        }
+    }
+
+    // 从最大值找第一个公共相等值
+    bool find = false;
+    vector<int> c(n, 0); // 第一次达到相等时每个数除以2的次数
+    int sum, cur, d;
+
+    sum = cur = d = 0;
+    for (k = 0; k < b[idx].size(); k++) {
+        sum = 0;
+        for (i = 0; i < n; i++) {
+            find = false;
+            for (j = 0; j < b[i].size(); j++) {
+                if (b[i][j] == b[idx][k]) {
+                    find = true;
+                    sum += j;
+                    c[i] = j;
+                    d = b[i].size() - 1 - j;
+                    cur = b[i][j];
+                    break;
+                } else if (b[i][j] < b[idx][k]) {
+                    find = false;
+                    break;
+                }
+            }
+            if (find == false) {
+                break;
+            }
+        }
+        if (find) {
+            break;
+        }
+    }
+
+    if (sum == 0) { // 一开始都相等
+        cout << 0 << "\n";
+        return;
+    }
+
+    // a + b + c + ... = x; 总组合数 = x! / a! / b! / c! / ...
+    // 准备逆元
+    auto tol = sum + n * d;
+
+    vector<long long> fact(tol + 1);
+    fact[0] = 1;
+    for (i = 1; i <= tol; i++) {
+        fact[i] = fact[i - 1] * i % mod;
+    }
+
+    vector<long long> inv(tol + 1); // 阶乘逆元
+    inv[tol] = FastPow(fact[tol], mod - 2, mod); // 费马小定理
+    for (i = tol - 1; i >= 0; i--) {
+        inv[i] = inv[i + 1] * (i + 1) % mod;
+    }
+
+    vector<long long> ret; // 存储每一次达到不可操作状态方案数
+    while (cur) {
+        auto t = fact[sum];
+        for (i = 0; i < n; i++) {
+            t = t * inv[c[i]] % mod;
+        }
+        // 减去非法方案
+        int len = ret.size();
+        for (i = 0; i < len; i++) {
+            t = (t + mod - ret[i] * fact[(len - i) * n] % mod * FastPow(inv[len - i], n, mod) % mod) % mod;
+        }
+        ret.emplace_back(t);
+
+        sum += n;
+        for (i = 0; i < n; i++) {
+            c[i]++;
+        }
+        cur >>= 1;
+    }
+
+    long long ans = accumulate(ret.begin(), ret.end(), 0ll);
+    cout << ans % mod << "\n";
+}

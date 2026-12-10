@@ -5874,3 +5874,89 @@ void ABC_486_E()
     }
     cout << ans << "\n";
 }
+
+
+void AWC_216_E()
+{
+    int i;
+    int n;
+    int u, v;
+    cin >> n;
+
+    vector<long long> w(n), c(n);
+    for (i = 0; i < n; i++) {
+        cin >> w[i] >> c[i];
+    }
+    vector<vector<int>> edges(n);
+    for (i = 0; i < n - 1; i++) {
+        cin >> u >> v;
+        u--;
+        v--;
+        edges[u].emplace_back(v);
+        edges[v].emplace_back(u);
+    }
+
+    int bad = 0;
+    vector<long long> dp(n);
+
+    auto dfs = [&](auto&& self, int cur, int parent) -> void {
+        dp[cur] = w[cur];
+        for (auto next : edges[cur]) {
+            if (next == parent) {
+                continue;
+            }
+            self(self, next, cur);
+            dp[cur] += dp[next];
+        }
+        if (dp[cur] > c[cur]) {
+            bad++;
+        }
+    };
+    dfs(dfs, 0, -1);
+
+    int ans = 0;
+    if (bad == 0) {
+        ans++;
+    }
+
+    auto dfs1 = [&](auto&& self, int cur, int parent) -> void {
+        for (auto next : edges[cur]) {
+            if (next == parent) {
+                continue;
+            }
+
+            auto o_cur = dp[cur];
+            auto o_next = dp[next];
+            auto o_bad = bad;
+
+            if (dp[cur] > c[cur]) {
+                bad--;
+            }
+            if (dp[next] > c[next]) {
+                bad--;
+            }
+
+            dp[next] = o_cur;
+            dp[cur] = o_cur - o_next;
+
+            if (dp[cur] > c[cur]) {
+                bad++;
+            }
+            if (dp[next] > c[next]) {
+                bad++;
+            }
+            if (bad == 0) {
+                ans++;
+            }
+            self(self, next, cur);
+
+            // 回溯
+            dp[cur] = o_cur;
+            dp[next] = o_next;
+            bad = o_bad;
+        }
+    };
+    dfs1(dfs1, 0, -1);
+
+    cout << ans << "\n";
+}
